@@ -167,11 +167,8 @@ if [ -z "$INPUT_ARCHIVE" ]; then
         cd "$DIR_TO_ZIP";
     fi
 
-    custom_zip_flags=()
-    if [ -n "$INPUT_CUSTOM_ZIP_FLAGS" ]; then
-        read -ra custom_zip_flags <<< "$INPUT_CUSTOM_ZIP_FLAGS"
-    fi
-    zip "${custom_zip_flags[@]}" -r --quiet "$ZIP_FILENAME" . -x "@$EXCLUSION_FILE"
+    # shellcheck disable=SC2086
+    zip $INPUT_CUSTOM_ZIP_FLAGS -r --quiet "$ZIP_FILENAME" . -x "@$EXCLUSION_FILE"
     if [ ! -f "$ZIP_FILENAME" ]; then
         echo "::error::$ZIP_FILENAME was not generated properly (zip generation failed)."
         exit 1;
@@ -216,7 +213,7 @@ safe_zip_filename=$(printf '%s' "$ZIP_FILENAME" | tr -d '\n\r')
 echo "zip_filename=$safe_zip_filename" >> "$GITHUB_OUTPUT"
 
 # 3) Upload the deployment to S3, drop old archive.
-if "$INPUT_DRY_RUN"; then
+if [ "$INPUT_DRY_RUN" = "true" ]; then
     echo "::debug::Dry Run detected. Exiting."
     exit 0;
 fi
@@ -238,7 +235,7 @@ echo "::debug::Removed old local ZIP Archive."
 pollForActiveDeployments
 
 # 5) Poll / Complete
-if $INPUT_CODEDEPLOY_REGISTER_ONLY; then
+if [ "$INPUT_CODEDEPLOY_REGISTER_ONLY" = "true" ]; then
     echo -e "${BLUE}Registering deployment to ${RESET_TEXT}$INPUT_CODEDEPLOY_GROUP.";
     registerRevision
     echo -e "${BLUE}Registered deployment to ${RESET_TEXT}$INPUT_CODEDEPLOY_GROUP!";
